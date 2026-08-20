@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthProvider";
 import { GoogleIcon } from "./GoogleIcon";
 
@@ -9,7 +9,6 @@ interface AuthFormProps {
 
 export function AuthForm({ mode }: AuthFormProps) {
   const { signIn, signUp, signInWithGoogle } = useAuth();
-  const navigate = useNavigate();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -29,10 +28,15 @@ export function AuthForm({ mode }: AuthFormProps) {
       } else {
         await signUp(email, password, name.trim());
       }
-      navigate("/dashboard", { replace: true });
+      // No manual navigate() here on purpose: PublicOnlyRoute redirects to
+      // /dashboard reactively once AuthProvider's user state actually
+      // updates (via Supabase's async onAuthStateChange). Navigating
+      // immediately here raced ahead of that — ProtectedRoute would
+      // momentarily still see user=null and bounce to /login before the
+      // real redirect landed. Leaving `submitting` true keeps the button
+      // disabled until the redirect happens.
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
-    } finally {
       setSubmitting(false);
     }
   }
