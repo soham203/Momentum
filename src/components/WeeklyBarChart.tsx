@@ -1,8 +1,12 @@
 import { Bar, BarChart, ResponsiveContainer, XAxis, Tooltip, Cell } from "recharts";
-import { weekLog } from "../data/mockData";
+import type { DayLog } from "../data/types";
 
-export function WeeklyBarChart() {
-  const data = weekLog.map((d) => ({ ...d, rate: Math.round((d.completed / d.total) * 100) }));
+interface WeeklyBarChartProps {
+  weekLog: DayLog[];
+}
+
+export function WeeklyBarChart({ weekLog }: WeeklyBarChartProps) {
+  const data = weekLog.map((d) => ({ ...d, rate: d.total > 0 ? Math.round((d.completed / d.total) * 100) : 0 }));
 
   return (
     <section className="border-b sm:border-b-0 sm:border-r border-hairline p-8">

@@ -1,19 +1,32 @@
+import type { ReactNode } from "react";
 import { Line, LineChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
-import { consistencyTrend } from "../data/mockData";
 
-export function ConsistencyLineChart() {
-  const first = consistencyTrend[0].rate;
-  const last = consistencyTrend[consistencyTrend.length - 1].rate;
+interface ConsistencyLineChartProps {
+  data: { week: string; rate: number }[];
+  title?: string;
+  headerExtra?: ReactNode;
+}
+
+export function ConsistencyLineChart({
+  data: consistencyTrend,
+  title = "Consistency, Last 12 Weeks",
+  headerExtra,
+}: ConsistencyLineChartProps) {
+  const first = consistencyTrend[0]?.rate ?? 0;
+  const last = consistencyTrend[consistencyTrend.length - 1]?.rate ?? 0;
   const delta = last - first;
 
   return (
     <section className="p-8">
       <div className="mb-6 flex items-end justify-between">
-        <h2 className="font-serif text-2xl text-ink">Consistency, Last 12 Weeks</h2>
-        <span className={`text-sm font-medium ${delta >= 0 ? "text-good" : "text-accent"}`}>
-          {delta >= 0 ? "+" : ""}
-          {delta}pts
-        </span>
+        <h2 className="font-serif text-2xl text-ink">{title}</h2>
+        <div className="flex items-center gap-3">
+          {headerExtra}
+          <span className={`text-sm font-medium ${delta >= 0 ? "text-good" : "text-accent"}`}>
+            {delta >= 0 ? "+" : ""}
+            {delta}pts
+          </span>
+        </div>
       </div>
       <ResponsiveContainer width="100%" height={220}>
         <LineChart data={consistencyTrend} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>

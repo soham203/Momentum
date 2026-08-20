@@ -1,10 +1,13 @@
 import { ProgressRing } from "./ProgressRing";
-import { todayStats, habits } from "../data/mockData";
 import { Flame, Trophy } from "lucide-react";
 
-export function TodayHero() {
-  const pct = Math.round((todayStats.completed / todayStats.total) * 100);
-  const leader = habits.reduce((a, b) => (b.streak > a.streak ? b : a));
+interface TodayHeroProps {
+  todayStats: { completed: number; total: number; bestStreak: number; activeGoals: number };
+  leaderName: string | null;
+}
+
+export function TodayHero({ todayStats, leaderName }: TodayHeroProps) {
+  const pct = todayStats.total > 0 ? Math.round((todayStats.completed / todayStats.total) * 100) : 0;
 
   return (
     <section className="grid grid-cols-1 lg:grid-cols-[1.6fr_1fr] border-b border-hairline">
@@ -19,8 +22,14 @@ export function TodayHero() {
               {todayStats.completed} of {todayStats.total} habits done today
             </h2>
             <p className="mt-2 text-sm text-ink-soft">
-              Keep going — consistency compounds. Your longest active streak is{" "}
-              <span className="font-medium text-ink">{leader.streak} days</span> on {leader.name}.
+              {todayStats.bestStreak > 0 && leaderName ? (
+                <>
+                  Keep going — consistency compounds. Your longest active streak is{" "}
+                  <span className="font-medium text-ink">{todayStats.bestStreak} days</span> on {leaderName}.
+                </>
+              ) : (
+                "Add a habit and check it off to start your first streak."
+              )}
             </p>
           </div>
         </div>

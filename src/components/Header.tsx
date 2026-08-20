@@ -1,19 +1,40 @@
-import { Search, Bell } from "lucide-react";
+import { NavLink } from "react-router-dom";
+import { Search, Bell, LogOut } from "lucide-react";
+import { useAuth } from "../context/AuthProvider";
+import { useProfile } from "../hooks/useProfile";
 
-const NAV = ["Dashboard", "Habits", "Goals", "Insights", "Calendar"];
+const NAV = [
+  { label: "Dashboard", to: "/" },
+  { label: "Habits", to: "/habits" },
+  { label: "Goals", to: "/goals" },
+  { label: "Insights", to: "/insights" },
+  { label: "Calendar", to: "/calendar" },
+];
 
 export function Header() {
+  const { user, signOut } = useAuth();
+  const { data: profile } = useProfile();
   const today = new Date().toLocaleDateString("en-US", {
     weekday: "long",
     month: "long",
     day: "numeric",
   });
+  const displayName = profile?.display_name ?? user?.email?.split("@")[0] ?? "";
 
   return (
     <header className="border-b border-hairline">
       <div className="flex items-center justify-between px-6 py-3 text-xs text-ink-soft border-b border-hairline">
         <span>{today}</span>
-        <span>Welcome back, Soham</span>
+        <div className="flex items-center gap-4">
+          <span>Welcome back, {displayName}</span>
+          <button
+            onClick={() => signOut()}
+            className="flex items-center gap-1 text-ink-soft transition-colors hover:text-ink"
+          >
+            <LogOut size={13} />
+            Sign out
+          </button>
+        </div>
       </div>
       <div className="flex items-center justify-between px-6 py-5">
         <button className="text-ink-soft">
@@ -26,18 +47,19 @@ export function Header() {
         </button>
       </div>
       <nav className="flex items-center justify-center gap-8 border-t border-hairline py-3 text-sm">
-        {NAV.map((item, i) => (
-          <a
-            key={item}
-            href="#"
-            className={
-              i === 0
+        {NAV.map(({ label, to }) => (
+          <NavLink
+            key={label}
+            to={to}
+            end={to === "/"}
+            className={({ isActive }) =>
+              isActive
                 ? "font-medium text-ink border-b-2 border-accent pb-1"
                 : "text-ink-soft hover:text-ink transition-colors"
             }
           >
-            {item}
-          </a>
+            {label}
+          </NavLink>
         ))}
       </nav>
     </header>
