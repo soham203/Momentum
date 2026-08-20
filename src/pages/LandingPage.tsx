@@ -69,7 +69,7 @@ export function LandingPage() {
         <ImageWithFallback
           src="/landing/hero.jpg"
           alt="A person starting their morning routine"
-          className="h-80 w-full object-cover lg:h-105 lg:self-center lg:my-10 lg:rounded-2xl"
+          className="h-80 w-full object-cover lg:h-105 lg:self-center lg:my-10 lg:rounded-[4rem]"
         />
       </section>
 
@@ -89,7 +89,7 @@ export function LandingPage() {
         <ImageWithFallback
           src="/landing/secondary.jpg"
           alt="A journal and coffee on a desk"
-          className="h-80 w-full object-cover lg:h-90 lg:self-center lg:my-10 lg:rounded-2xl"
+          className="h-80 w-full object-cover lg:h-90 lg:self-center lg:my-10 lg:rounded-[4rem]"
         />
         <div className="flex flex-col justify-center gap-4 p-8 lg:p-16">
           <h2 className="font-serif text-3xl leading-tight text-ink">
