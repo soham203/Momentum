@@ -7,6 +7,7 @@ interface HabitGridProps {
   onAddHabit: () => void;
   onEdit?: (habit: HabitWithStats) => void;
   onArchive?: (habit: HabitWithStats) => void;
+  onDelete?: (habit: HabitWithStats) => void;
   title?: string;
   emptyMessage?: string;
 }
@@ -17,6 +18,7 @@ export function HabitGrid({
   onAddHabit,
   onEdit,
   onArchive,
+  onDelete,
   title = "Your Habits",
   emptyMessage = "No habits yet — add your first one to get started.",
 }: HabitGridProps) {
@@ -33,7 +35,14 @@ export function HabitGrid({
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 border-l border-t sm:border-t-0 border-hairline">
           {habits.map((h) => (
-            <HabitCard key={h.id} habit={h} onToggleToday={onToggleToday} onEdit={onEdit} onArchive={onArchive} />
+            <HabitCard
+              key={h.id}
+              habit={h}
+              onToggleToday={onToggleToday}
+              onEdit={onEdit}
+              onArchive={onArchive}
+              onDelete={onDelete}
+            />
           ))}
         </div>
       )}

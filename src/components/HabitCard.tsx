@@ -1,4 +1,4 @@
-import { Flame, Check, Pencil, Archive, ArchiveRestore } from "lucide-react";
+import { Flame, Check, Pencil, Archive, ArchiveRestore, Trash2 } from "lucide-react";
 import { iconMap } from "./icons";
 import { dayIndexMonFirst } from "../lib/dateUtils";
 import type { HabitWithStats } from "../data/types";
@@ -16,9 +16,10 @@ interface HabitCardProps {
   onToggleToday: (habit: HabitWithStats, nextCompleted: boolean) => void;
   onEdit?: (habit: HabitWithStats) => void;
   onArchive?: (habit: HabitWithStats) => void;
+  onDelete?: (habit: HabitWithStats) => void;
 }
 
-export function HabitCard({ habit, onToggleToday, onEdit, onArchive }: HabitCardProps) {
+export function HabitCard({ habit, onToggleToday, onEdit, onArchive, onDelete }: HabitCardProps) {
   const Icon = iconMap[habit.icon];
   const colors = colorClasses[habit.color] ?? colorClasses.ink;
   const doneCount = habit.week.filter(Boolean).length;
@@ -54,6 +55,15 @@ export function HabitCard({ habit, onToggleToday, onEdit, onArchive }: HabitCard
               className="flex h-9 w-9 items-center justify-center rounded-full text-ink-soft transition-colors hover:text-accent"
             >
               {habit.archived ? <ArchiveRestore size={15} /> : <Archive size={15} />}
+            </button>
+          )}
+          {onDelete && (
+            <button
+              onClick={() => onDelete(habit)}
+              aria-label={`Delete ${habit.name}`}
+              className="flex h-9 w-9 items-center justify-center rounded-full text-ink-soft transition-colors hover:text-accent"
+            >
+              <Trash2 size={15} />
             </button>
           )}
           <button

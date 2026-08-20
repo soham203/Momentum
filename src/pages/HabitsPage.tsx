@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { HabitGrid } from "../components/HabitGrid";
-import { useAllHabits, useArchiveHabit } from "../hooks/useHabits";
+import { ConfirmDialog } from "../components/ConfirmDialog";
+import { useAllHabits, useArchiveHabit, useDeleteHabit } from "../hooks/useHabits";
 import { useHabitLogs, useToggleHabitLog } from "../hooks/useHabitLogs";
 import { useModal } from "../context/ModalContext";
 import { withStats } from "../lib/stats";
@@ -14,10 +15,12 @@ export function HabitsPage() {
   const { data: logs } = useHabitLogs();
   const toggleLog = useToggleHabitLog();
   const archiveHabit = useArchiveHabit();
+  const deleteHabit = useDeleteHabit();
   const { openAddHabitModal, openEditHabitModal } = useModal();
 
   const [category, setCategory] = useState<HabitCategory | "All">("All");
   const [showArchived, setShowArchived] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<HabitWithStats | null>(null);
 
   const habitsWithStats = useMemo(
     () => withStats(habits ?? [], logs ?? [], new Date()),
@@ -77,9 +80,19 @@ export function HabitsPage() {
         onAddHabit={openAddHabitModal}
         onEdit={openEditHabitModal}
         onArchive={handleArchive}
+        onDelete={setDeleteTarget}
         title="Manage Habits"
         emptyMessage="Nothing matches these filters."
       />
+
+      {deleteTarget && (
+        <ConfirmDialog
+          title="Delete habit"
+          message={`This permanently deletes "${deleteTarget.name}" and its entire history — including its streak. This can't be undone.`}
+          onConfirm={() => deleteHabit.mutate({ id: deleteTarget.id })}
+          onClose={() => setDeleteTarget(null)}
+        />
+      )}
     </div>
   );
 }
