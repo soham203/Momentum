@@ -28,7 +28,7 @@ export function WeeklyBarChart({ weekLog }: WeeklyBarChartProps) {
               color: "var(--color-paper)",
               fontSize: 12,
             }}
-            formatter={(value: number) => [`${value}%`, "Completed"]}
+            formatter={(value) => [`${value}%`, "Completed"]}
             labelFormatter={() => ""}
           />
           <Bar dataKey="rate" radius={[2, 2, 0, 0]}>

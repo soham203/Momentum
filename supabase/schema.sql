@@ -53,11 +53,14 @@ create table public.goals (
 );
 create index goals_user_active_idx on public.goals (user_id) where status = 'active';
 
--- PostgREST also needs table-level grants in addition to RLS policies;
--- RLS then narrows anon/authenticated down to each user's own rows.
-grant usage on schema public to anon, authenticated;
+-- PostgREST also needs table-level grants in addition to RLS policies.
+-- Only `authenticated` gets any grant at all — this app has no public/anon
+-- surface, so `anon` shouldn't even be able to attempt a query (RLS would
+-- block it anyway via auth.uid() being null, but there's no reason to grant
+-- the privilege in the first place).
+grant usage on schema public to authenticated;
 grant select, insert, update, delete on public.profiles, public.habits, public.habit_logs, public.goals
-  to anon, authenticated;
+  to authenticated;
 
 alter table public.profiles enable row level security;
 alter table public.habits enable row level security;
@@ -65,16 +68,34 @@ alter table public.habit_logs enable row level security;
 alter table public.goals enable row level security;
 
 create policy "profiles_select_own" on public.profiles for select using (id = auth.uid());
-create policy "profiles_update_own" on public.profiles for update using (id = auth.uid());
+create policy "profiles_update_own" on public.profiles for update
+  using (id = auth.uid()) with check (id = auth.uid());
 
 create policy "habits_own" on public.habits for all
   using (user_id = auth.uid()) with check (user_id = auth.uid());
 
+-- habit_logs additionally requires that habit_id actually points at a habit
+-- owned by the same user — otherwise a client could insert a log row (with
+-- their own user_id, so it'd pass a plain ownership check) that references
+-- someone else's habit id. RLS alone doesn't enforce cross-table integrity
+-- the way a foreign key does, so this closes that gap explicitly.
 create policy "habit_logs_own" on public.habit_logs for all
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
+  using (user_id = auth.uid())
+  with check (
+    user_id = auth.uid()
+    and habit_id in (select id from public.habits where user_id = auth.uid())
+  );
 
+-- Same idea for goals.linked_habit_ids: every linked id must belong to a
+-- habit the user actually owns.
 create policy "goals_own" on public.goals for all
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
+  using (user_id = auth.uid())
+  with check (
+    user_id = auth.uid()
+    and linked_habit_ids <@ (
+      select coalesce(array_agg(id), '{}'::uuid[]) from public.habits where user_id = auth.uid()
+    )
+  );
 
 -- auto-provision a profile row on signup. Prefers the name entered on our
 -- own signup form (display_name), then Google OAuth's metadata shape
@@ -105,7 +126,7 @@ begin
   new.updated_at = now();
   return new;
 end;
-$$ language plpgsql;
+$$ language plpgsql set search_path = public;
 
 create trigger habits_set_updated_at before update on public.habits
   for each row execute function public.set_updated_at();

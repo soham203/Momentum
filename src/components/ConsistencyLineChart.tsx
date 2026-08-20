@@ -54,7 +54,7 @@ export function ConsistencyLineChart({
               color: "var(--color-paper)",
               fontSize: 12,
             }}
-            formatter={(value: number) => [`${value}%`, "Completion"]}
+            formatter={(value) => [`${value}%`, "Completion"]}
           />
           <Line
             type="monotone"

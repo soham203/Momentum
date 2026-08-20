@@ -1,32 +1,58 @@
-# React + TypeScript + Vite
+# Momentum
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A personal habit tracker: daily habit check-offs with streaks, goals
+that can auto-track progress from linked habits, a consistency
+calendar, and an insights dashboard. React + TypeScript + Vite +
+Tailwind CSS on the frontend, Supabase (Postgres + Auth) as the
+backend.
 
-Currently, two official plugins are available:
+## Stack
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **Frontend**: React 19, React Router, TanStack Query, Tailwind CSS v4
+- **Backend**: Supabase (Postgres with Row Level Security, email/password + Google OAuth)
+- **Charts**: Recharts
+- **Deployment**: Vercel (static SPA) + Supabase (hosted)
 
-## React Compiler
+## Local setup
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+cp .env.example .env.local   # fill in your Supabase project URL + anon key
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+You'll need a Supabase project with the schema in
+[`supabase/schema.sql`](supabase/schema.sql) applied (SQL Editor →
+paste → run). See that file's comments for what each table/policy
+does — every table has Row Level Security scoping reads/writes to
+`auth.uid()`.
+
+## Scripts
+
+- `npm run dev` — start the dev server
+- `npm run build` — type-check and build for production
+- `npm run preview` — serve the production build locally
+- `npm run lint` — run oxlint
+
+## Project structure
+
+- `src/pages/` — route-level components
+- `src/components/` — presentational + shared UI components
+- `src/hooks/` — Supabase data-fetching/mutation hooks (React Query)
+- `src/lib/` — pure logic: date math, stats/streak computation, sound playback
+- `src/context/` — auth, modal, and other app-wide React context
+- `supabase/schema.sql` — canonical database schema
+- `docs/ASSETS.md` — how the generated images/audio/favicon were made, for regenerating later
+
+## Deployment
+
+Deploys to Vercel as a static SPA (`vercel.json` handles client-side
+routing rewrites). Required environment variables:
+
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY`
+
+In the Supabase dashboard, add your production URL to **Authentication
+→ URL Configuration → Redirect URLs**, and if using Google sign-in,
+make sure the Google OAuth client's authorized redirect URI matches
+Supabase's callback URL.
