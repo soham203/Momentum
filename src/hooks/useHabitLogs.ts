@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "../lib/supabaseClient";
 import { useAuth } from "../context/AuthProvider";
+import { playSound } from "../lib/sound";
 import type { HabitLogRow } from "../data/types";
 
 export function useHabitLogs() {
@@ -47,6 +48,7 @@ export function useToggleHabitLog() {
       }
     },
     onMutate: async ({ habitId, date, nextCompleted }) => {
+      if (nextCompleted) playSound("check");
       await queryClient.cancelQueries({ queryKey });
       const previous = queryClient.getQueryData<HabitLogRow[]>(queryKey) ?? [];
 

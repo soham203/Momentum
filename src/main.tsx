@@ -9,6 +9,7 @@ import { ModalProvider } from "./context/ModalContext";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { PublicOnlyRoute } from "./components/PublicOnlyRoute";
 import { AppLayout } from "./layouts/AppLayout";
+import { LandingPage } from "./pages/LandingPage";
 import { LoginPage } from "./pages/LoginPage";
 import { SignupPage } from "./pages/SignupPage";
 import { DashboardPage } from "./pages/DashboardPage";
@@ -24,13 +25,14 @@ createRoot(document.getElementById("root")!).render(
         <AuthProvider>
           <ModalProvider>
             <Routes>
+              <Route path="/" element={<LandingPage />} />
               <Route element={<PublicOnlyRoute />}>
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/signup" element={<SignupPage />} />
               </Route>
               <Route element={<ProtectedRoute />}>
                 <Route element={<AppLayout />}>
-                  <Route index element={<DashboardPage />} />
+                  <Route path="/dashboard" element={<DashboardPage />} />
                   <Route path="/habits" element={<HabitsPage />} />
                   <Route path="/goals" element={<GoalsPage />} />
                   <Route path="/insights" element={<InsightsPage />} />

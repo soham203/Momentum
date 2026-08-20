@@ -68,10 +68,12 @@ create policy "habit_logs_own" on public.habit_logs for all
 create policy "goals_own" on public.goals for all
   using (user_id = auth.uid()) with check (user_id = auth.uid());
 
--- auto-provision a profile row on signup
-create function public.handle_new_user() returns trigger as $$
+-- auto-provision a profile row on signup, using the name entered at signup
+-- (passed as auth metadata) and falling back to the email's local part.
+create or replace function public.handle_new_user() returns trigger as $$
 begin
-  insert into public.profiles (id, display_name) values (new.id, split_part(new.email, '@', 1));
+  insert into public.profiles (id, display_name)
+  values (new.id, coalesce(new.raw_user_meta_data->>'display_name', split_part(new.email, '@', 1)));
   return new;
 end;
 $$ language plpgsql security definer set search_path = public;

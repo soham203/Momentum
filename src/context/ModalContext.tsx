@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { AddEditHabitModal } from "../components/AddEditHabitModal";
 import { AddEditGoalModal } from "../components/AddEditGoalModal";
+import { playSound } from "../lib/sound";
 import type { GoalRow, HabitWithStats } from "../data/types";
 
 type ModalState =
@@ -22,10 +23,22 @@ export function ModalProvider({ children }: { children: ReactNode }) {
   const close = () => setState({ kind: "none" });
 
   const value: ModalContextValue = {
-    openAddHabitModal: () => setState({ kind: "habit", habit: null }),
-    openEditHabitModal: (habit) => setState({ kind: "habit", habit }),
-    openAddGoalModal: () => setState({ kind: "goal", goal: null }),
-    openEditGoalModal: (goal) => setState({ kind: "goal", goal }),
+    openAddHabitModal: () => {
+      playSound("click");
+      setState({ kind: "habit", habit: null });
+    },
+    openEditHabitModal: (habit) => {
+      playSound("click");
+      setState({ kind: "habit", habit });
+    },
+    openAddGoalModal: () => {
+      playSound("click");
+      setState({ kind: "goal", goal: null });
+    },
+    openEditGoalModal: (goal) => {
+      playSound("click");
+      setState({ kind: "goal", goal });
+    },
   };
 
   return (

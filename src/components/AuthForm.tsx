@@ -9,6 +9,7 @@ interface AuthFormProps {
 export function AuthForm({ mode }: AuthFormProps) {
   const { signIn, signUp } = useAuth();
   const navigate = useNavigate();
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -24,9 +25,9 @@ export function AuthForm({ mode }: AuthFormProps) {
       if (isLogin) {
         await signIn(email, password);
       } else {
-        await signUp(email, password);
+        await signUp(email, password, name.trim());
       }
-      navigate("/", { replace: true });
+      navigate("/dashboard", { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
@@ -43,6 +44,19 @@ export function AuthForm({ mode }: AuthFormProps) {
         </p>
 
         <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4">
+          {!isLogin && (
+            <label className="flex flex-col gap-1.5 text-sm">
+              <span className="text-ink-soft">Name</span>
+              <input
+                type="text"
+                required
+                autoComplete="name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="border border-hairline bg-paper px-3 py-2 text-ink outline-none focus:border-ink"
+              />
+            </label>
+          )}
           <label className="flex flex-col gap-1.5 text-sm">
             <span className="text-ink-soft">Email</span>
             <input
