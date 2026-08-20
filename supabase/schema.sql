@@ -40,11 +40,14 @@ create table public.goals (
   progress smallint not null default 0 check (progress between 0 and 100),
   deadline date,
   status text not null default 'active' check (status in ('active','done','archived')),
-  -- Optional link to a habit: when set, progress is computed from that
-  -- habit's completions since the goal was created (see stats.ts),
-  -- rather than the manual `progress` field above.
-  linked_habit_id uuid references public.habits(id) on delete set null,
-  target_count integer check (target_count is null or target_count > 0),
+  -- Optional link to one or more habits: when non-empty AND a deadline is
+  -- set, progress is computed automatically as completions-so-far divided
+  -- by (linked habit count × days from creation to deadline) — see
+  -- computeGoalsWithProgress in stats.ts — rather than the manual
+  -- `progress` field above. No FK/cascade on the array elements (Postgres
+  -- arrays can't carry one); a deleted habit's id just stops matching any
+  -- logs, which degrades gracefully.
+  linked_habit_ids uuid[] not null default '{}',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );

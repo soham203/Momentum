@@ -8,8 +8,7 @@ export interface NewGoalInput {
   category: HabitCategory;
   progress: number;
   deadline: string | null;
-  linked_habit_id: string | null;
-  target_count: number | null;
+  linked_habit_ids: string[];
 }
 
 export function useGoals() {

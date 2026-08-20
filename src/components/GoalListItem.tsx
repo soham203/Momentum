@@ -23,8 +23,8 @@ export function GoalListItem({ goal, onEdit }: GoalListItemProps) {
       </div>
       <div className="mt-1 flex items-center justify-between text-xs text-ink-soft">
         <span>
-          {goal.linkedHabitName
-            ? `${goal.linkedHabitCount}/${goal.target_count} · ${goal.linkedHabitName}`
+          {goal.linkedHabitNames.length > 0
+            ? `${goal.completedCount}/${goal.totalCount} · ${goal.linkedHabitNames.join(", ")}`
             : null}
         </span>
         {goal.deadline && <span>Due {format(parseISO(goal.deadline), "MMM d")}</span>}

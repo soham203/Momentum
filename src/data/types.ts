@@ -48,8 +48,7 @@ export interface GoalRow {
   progress: number;
   deadline: string | null; // YYYY-MM-DD
   status: GoalStatus;
-  linked_habit_id: string | null;
-  target_count: number | null;
+  linked_habit_ids: string[];
   created_at: string;
   updated_at: string;
 }
@@ -64,7 +63,10 @@ export interface HabitWithStats extends HabitRow {
 }
 
 export interface GoalWithProgress extends GoalRow {
-  displayProgress: number; // computed from the linked habit if any, else `progress`
-  linkedHabitName: string | null;
-  linkedHabitCount: number | null; // completions toward target_count, if linked
+  displayProgress: number; // computed from linked habits + deadline, else `progress`
+  linkedHabitNames: string[];
+  // completedCount / totalCount are habit-day "slots": linked habit count ×
+  // days from creation to deadline. null when not linked or no deadline set.
+  completedCount: number | null;
+  totalCount: number | null;
 }

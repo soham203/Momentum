@@ -146,6 +146,12 @@ export function computeLeaderboard(
   return sorted.slice(0, limit);
 }
 
+function daysBetweenInclusive(startIso: string, endIso: string): number {
+  const start = new Date(`${startIso}T00:00:00`);
+  const end = new Date(`${endIso}T00:00:00`);
+  return Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1;
+}
+
 export function computeGoalsWithProgress(
   goals: GoalRow[],
   habits: HabitRow[],
@@ -154,24 +160,42 @@ export function computeGoalsWithProgress(
   const habitById = new Map(habits.map((h) => [h.id, h]));
 
   return goals.map((goal) => {
-    if (!goal.linked_habit_id || !goal.target_count) {
-      return { ...goal, displayProgress: goal.progress, linkedHabitName: null, linkedHabitCount: null };
+    const linkedIds = goal.linked_habit_ids ?? [];
+
+    // Progress is only auto-computed when habits are linked AND a deadline
+    // is set — the deadline is what defines the denominator (days × habits).
+    // Without one, this falls back to the manual `progress` field.
+    if (linkedIds.length === 0 || !goal.deadline) {
+      return {
+        ...goal,
+        displayProgress: goal.progress,
+        linkedHabitNames: [],
+        completedCount: null,
+        totalCount: null,
+      };
     }
 
-    const habit = habitById.get(goal.linked_habit_id);
-    // Only count completions from the day the goal was created onward, so
-    // linking to a habit with existing history doesn't instantly "complete" it.
-    const goalStartIso = toISODate(new Date(goal.created_at));
-    const count = logs.filter(
-      (l) => l.habit_id === goal.linked_habit_id && l.completed && l.date >= goalStartIso
+    // Only counts from the day the goal was created onward, so linking a
+    // habit with existing history doesn't instantly "complete" the goal.
+    const startIso = toISODate(new Date(goal.created_at));
+    const deadlineIso = goal.deadline;
+    const dayCount = Math.max(1, daysBetweenInclusive(startIso, deadlineIso));
+    const totalCount = linkedIds.length * dayCount;
+
+    const completedCount = logs.filter(
+      (l) => l.completed && linkedIds.includes(l.habit_id) && l.date >= startIso && l.date <= deadlineIso
     ).length;
-    const displayProgress = Math.min(100, Math.round((count / goal.target_count) * 100));
+
+    const linkedHabitNames = linkedIds
+      .map((id) => habitById.get(id)?.name)
+      .filter((name): name is string => !!name);
 
     return {
       ...goal,
-      displayProgress,
-      linkedHabitName: habit?.name ?? null,
-      linkedHabitCount: count,
+      displayProgress: Math.min(100, Math.round((completedCount / totalCount) * 100)),
+      linkedHabitNames,
+      completedCount,
+      totalCount,
     };
   });
 }

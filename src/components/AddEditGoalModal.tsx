@@ -17,15 +17,18 @@ export function AddEditGoalModal({ goal, onClose }: AddEditGoalModalProps) {
   const [category, setCategory] = useState<HabitCategory>(goal?.category ?? "Health");
   const [progress, setProgress] = useState(goal?.progress ?? 0);
   const [deadline, setDeadline] = useState(goal?.deadline ?? "");
-  const [linkedHabitId, setLinkedHabitId] = useState<string | null>(goal?.linked_habit_id ?? null);
-  const [targetCount, setTargetCount] = useState(goal?.target_count ?? 10);
+  const [linkedHabitIds, setLinkedHabitIds] = useState<string[]>(goal?.linked_habit_ids ?? []);
   const [error, setError] = useState<string | null>(null);
 
   const { data: habits } = useHabits();
   const addGoal = useAddGoal();
   const updateGoal = useUpdateGoal();
   const submitting = addGoal.isPending || updateGoal.isPending;
-  const isLinked = linkedHabitId !== null;
+  const isLinked = linkedHabitIds.length > 0;
+
+  function toggleHabit(habitId: string) {
+    setLinkedHabitIds((ids) => (ids.includes(habitId) ? ids.filter((id) => id !== habitId) : [...ids, habitId]));
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -34,14 +37,17 @@ export function AddEditGoalModal({ goal, onClose }: AddEditGoalModalProps) {
       setError("Give the goal a title.");
       return;
     }
+    if (isLinked && !deadline) {
+      setError("Set a deadline so progress can be calculated automatically.");
+      return;
+    }
     try {
       const input = {
         title: title.trim(),
         category,
         progress: isLinked ? 0 : progress,
         deadline: deadline || null,
-        linked_habit_id: linkedHabitId,
-        target_count: isLinked ? targetCount : null,
+        linked_habit_ids: linkedHabitIds,
       };
       if (isEdit) {
         await updateGoal.mutateAsync({ id: goal.id, ...input });
@@ -86,39 +92,48 @@ export function AddEditGoalModal({ goal, onClose }: AddEditGoalModalProps) {
           </div>
         </div>
 
-        <label className="flex flex-col gap-1.5 text-sm">
-          <span className="text-ink-soft">Track via a habit (optional)</span>
-          <select
-            value={linkedHabitId ?? ""}
-            onChange={(e) => setLinkedHabitId(e.target.value || null)}
-            className="border border-hairline bg-paper px-3 py-2 text-ink outline-none focus:border-ink"
-          >
-            <option value="">Not linked — track progress manually</option>
-            {habits?.map((h) => (
-              <option key={h.id} value={h.id}>
-                {h.name}
-              </option>
-            ))}
-          </select>
+        <div className="flex flex-col gap-1.5 text-sm">
+          <span className="text-ink-soft">Track via habits (optional)</span>
+          {!habits || habits.length === 0 ? (
+            <p className="text-xs text-ink-soft">Add a habit first to link it to a goal.</p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {habits.map((h) => (
+                <button
+                  type="button"
+                  key={h.id}
+                  onClick={() => toggleHabit(h.id)}
+                  className={`px-3 py-1.5 text-xs font-medium border ${
+                    linkedHabitIds.includes(h.id)
+                      ? "border-ink bg-ink text-paper"
+                      : "border-hairline text-ink-soft"
+                  }`}
+                >
+                  {h.name}
+                </button>
+              ))}
+            </div>
+          )}
           <span className="text-xs text-ink-soft">
             {isLinked
-              ? "Progress will be calculated automatically from how many times you complete that habit."
-              : "Or pick a habit above and progress updates itself as you check it off."}
+              ? "Progress is calculated from how often you complete these habits, out of every day between now and the deadline below."
+              : "Pick one or more habits and progress updates itself — no need to say how many times."}
           </span>
+        </div>
+
+        <label className="flex flex-col gap-1.5 text-sm">
+          <span className="text-ink-soft">
+            Deadline{isLinked && <span className="text-accent"> — required to auto-calculate progress</span>}
+          </span>
+          <input
+            type="date"
+            value={deadline ?? ""}
+            onChange={(e) => setDeadline(e.target.value)}
+            className="border border-hairline bg-paper px-3 py-2 text-ink outline-none focus:border-ink"
+          />
         </label>
 
-        {isLinked ? (
-          <label className="flex flex-col gap-1.5 text-sm">
-            <span className="text-ink-soft">Target — number of completions for 100%</span>
-            <input
-              type="number"
-              min={1}
-              value={targetCount}
-              onChange={(e) => setTargetCount(Math.max(1, Number(e.target.value)))}
-              className="border border-hairline bg-paper px-3 py-2 text-ink outline-none focus:border-ink"
-            />
-          </label>
-        ) : (
+        {!isLinked && (
           <label className="flex flex-col gap-1.5 text-sm">
             <span className="text-ink-soft">Progress — {progress}%</span>
             <input
@@ -131,16 +146,6 @@ export function AddEditGoalModal({ goal, onClose }: AddEditGoalModalProps) {
             />
           </label>
         )}
-
-        <label className="flex flex-col gap-1.5 text-sm">
-          <span className="text-ink-soft">Deadline</span>
-          <input
-            type="date"
-            value={deadline ?? ""}
-            onChange={(e) => setDeadline(e.target.value)}
-            className="border border-hairline bg-paper px-3 py-2 text-ink outline-none focus:border-ink"
-          />
-        </label>
 
         {error && <p className="text-sm text-accent">{error}</p>}
 
