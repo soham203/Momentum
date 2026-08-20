@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { GoalListItem } from "../components/GoalListItem";
 import { useDeleteGoal, useGoals } from "../hooks/useGoals";
 import { useHabits } from "../hooks/useHabits";
@@ -41,13 +41,22 @@ export function GoalsPage() {
                 <GoalListItem goal={g} onEdit={openEditGoalModal} />
                 <p className="mt-2 text-xs uppercase tracking-wide text-ink-soft">{g.category}</p>
               </div>
-              <button
-                onClick={() => deleteGoal.mutate({ id: g.id })}
-                aria-label={`Delete ${g.title}`}
-                className="text-ink-soft transition-colors hover:text-accent"
-              >
-                <Trash2 size={15} />
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  onClick={() => openEditGoalModal(g)}
+                  aria-label={`Edit ${g.title}`}
+                  className="text-ink-soft transition-colors hover:text-ink"
+                >
+                  <Pencil size={15} />
+                </button>
+                <button
+                  onClick={() => deleteGoal.mutate({ id: g.id })}
+                  aria-label={`Delete ${g.title}`}
+                  className="text-ink-soft transition-colors hover:text-accent"
+                >
+                  <Trash2 size={15} />
+                </button>
+              </div>
             </div>
           ))}
         </div>
