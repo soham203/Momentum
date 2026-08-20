@@ -4,6 +4,7 @@ import { useGoals } from "./useGoals";
 import {
   computeCategoryBreakdown,
   computeConsistencyTrend,
+  computeGoalsWithProgress,
   computeTodayStats,
   computeWeekLog,
   withStats,
@@ -23,6 +24,7 @@ export function useDashboardData() {
   const today = new Date();
 
   const habitsWithStats = withStats(habits, logs, today);
+  const goalsWithProgress = computeGoalsWithProgress(goals, habits, logs);
   const todayStats = computeTodayStats(habits, logs, goals.length, today);
   const consistencyTrend = computeConsistencyTrend(habits, logs, today);
   const weekLog = computeWeekLog(habits, logs, today);
@@ -34,7 +36,7 @@ export function useDashboardData() {
     habits,
     habitsWithStats,
     logs,
-    goals,
+    goals: goalsWithProgress,
     todayStats,
     consistencyTrend,
     weekLog,

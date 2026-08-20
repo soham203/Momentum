@@ -40,6 +40,11 @@ create table public.goals (
   progress smallint not null default 0 check (progress between 0 and 100),
   deadline date,
   status text not null default 'active' check (status in ('active','done','archived')),
+  -- Optional link to a habit: when set, progress is computed from that
+  -- habit's completions since the goal was created (see stats.ts),
+  -- rather than the manual `progress` field above.
+  linked_habit_id uuid references public.habits(id) on delete set null,
+  target_count integer check (target_count is null or target_count > 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -68,12 +73,21 @@ create policy "habit_logs_own" on public.habit_logs for all
 create policy "goals_own" on public.goals for all
   using (user_id = auth.uid()) with check (user_id = auth.uid());
 
--- auto-provision a profile row on signup, using the name entered at signup
--- (passed as auth metadata) and falling back to the email's local part.
+-- auto-provision a profile row on signup. Prefers the name entered on our
+-- own signup form (display_name), then Google OAuth's metadata shape
+-- (full_name / name), then falls back to the email's local part.
 create or replace function public.handle_new_user() returns trigger as $$
 begin
   insert into public.profiles (id, display_name)
-  values (new.id, coalesce(new.raw_user_meta_data->>'display_name', split_part(new.email, '@', 1)));
+  values (
+    new.id,
+    coalesce(
+      new.raw_user_meta_data->>'display_name',
+      new.raw_user_meta_data->>'full_name',
+      new.raw_user_meta_data->>'name',
+      split_part(new.email, '@', 1)
+    )
+  );
   return new;
 end;
 $$ language plpgsql security definer set search_path = public;

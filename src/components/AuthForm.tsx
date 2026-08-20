@@ -1,19 +1,21 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthProvider";
+import { GoogleIcon } from "./GoogleIcon";
 
 interface AuthFormProps {
   mode: "login" | "signup";
 }
 
 export function AuthForm({ mode }: AuthFormProps) {
-  const { signIn, signUp } = useAuth();
+  const { signIn, signUp, signInWithGoogle } = useAuth();
   const navigate = useNavigate();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [googleSubmitting, setGoogleSubmitting] = useState(false);
 
   const isLogin = mode === "login";
 
@@ -35,6 +37,19 @@ export function AuthForm({ mode }: AuthFormProps) {
     }
   }
 
+  async function handleGoogle() {
+    setError(null);
+    setGoogleSubmitting(true);
+    try {
+      // Redirects the browser to Google; on success the page navigates away
+      // and back, so there's no further state to set here on the happy path.
+      await signInWithGoogle();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong");
+      setGoogleSubmitting(false);
+    }
+  }
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-paper px-4">
       <div className="w-full max-w-sm border border-hairline p-8">
@@ -43,7 +58,23 @@ export function AuthForm({ mode }: AuthFormProps) {
           {isLogin ? "Sign in to pick up where you left off." : "Create an account to begin building streaks."}
         </p>
 
-        <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4">
+        <button
+          type="button"
+          onClick={handleGoogle}
+          disabled={googleSubmitting}
+          className="mt-6 flex w-full items-center justify-center gap-2 border border-hairline px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:border-ink disabled:opacity-60"
+        >
+          <GoogleIcon size={16} />
+          {googleSubmitting ? "Redirecting…" : "Continue with Google"}
+        </button>
+
+        <div className="my-5 flex items-center gap-3 text-xs text-ink-soft">
+          <div className="h-px flex-1 bg-hairline" />
+          <span>or</span>
+          <div className="h-px flex-1 bg-hairline" />
+        </div>
+
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           {!isLogin && (
             <label className="flex flex-col gap-1.5 text-sm">
               <span className="text-ink-soft">Name</span>

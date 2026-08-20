@@ -1,5 +1,5 @@
 import { addDays, dayIndexMonFirst, startOfWeekMonday, toISODate } from "./dateUtils";
-import type { HabitLogRow, HabitRow, HabitWithStats } from "../data/types";
+import type { GoalRow, GoalWithProgress, HabitLogRow, HabitRow, HabitWithStats } from "../data/types";
 
 function completedDateSet(habitId: string, logs: HabitLogRow[]): Set<string> {
   const dates = new Set<string>();
@@ -144,6 +144,36 @@ export function computeLeaderboard(
       : [...active].sort((a, b) => a.weekRate - b.weekRate);
 
   return sorted.slice(0, limit);
+}
+
+export function computeGoalsWithProgress(
+  goals: GoalRow[],
+  habits: HabitRow[],
+  logs: HabitLogRow[]
+): GoalWithProgress[] {
+  const habitById = new Map(habits.map((h) => [h.id, h]));
+
+  return goals.map((goal) => {
+    if (!goal.linked_habit_id || !goal.target_count) {
+      return { ...goal, displayProgress: goal.progress, linkedHabitName: null, linkedHabitCount: null };
+    }
+
+    const habit = habitById.get(goal.linked_habit_id);
+    // Only count completions from the day the goal was created onward, so
+    // linking to a habit with existing history doesn't instantly "complete" it.
+    const goalStartIso = toISODate(new Date(goal.created_at));
+    const count = logs.filter(
+      (l) => l.habit_id === goal.linked_habit_id && l.completed && l.date >= goalStartIso
+    ).length;
+    const displayProgress = Math.min(100, Math.round((count / goal.target_count) * 100));
+
+    return {
+      ...goal,
+      displayProgress,
+      linkedHabitName: habit?.name ?? null,
+      linkedHabitCount: count,
+    };
+  });
 }
 
 export { dayIndexMonFirst };

@@ -1,8 +1,8 @@
 import { format, parseISO } from "date-fns";
-import type { GoalRow } from "../data/types";
+import type { GoalRow, GoalWithProgress } from "../data/types";
 
 interface GoalListItemProps {
-  goal: GoalRow;
+  goal: GoalWithProgress;
   onEdit?: (goal: GoalRow) => void;
 }
 
@@ -16,14 +16,19 @@ export function GoalListItem({ goal, onEdit }: GoalListItemProps) {
         >
           {goal.title}
         </button>
-        <span className="text-ink-soft">{goal.progress}%</span>
+        <span className="text-ink-soft">{goal.displayProgress}%</span>
       </div>
       <div className="h-1.5 w-full overflow-hidden rounded-full bg-hairline">
-        <div className="h-full rounded-full bg-good" style={{ width: `${goal.progress}%` }} />
+        <div className="h-full rounded-full bg-good" style={{ width: `${goal.displayProgress}%` }} />
       </div>
-      {goal.deadline && (
-        <p className="mt-1 text-xs text-ink-soft">Due {format(parseISO(goal.deadline), "MMM d")}</p>
-      )}
+      <div className="mt-1 flex items-center justify-between text-xs text-ink-soft">
+        <span>
+          {goal.linkedHabitName
+            ? `${goal.linkedHabitCount}/${goal.target_count} · ${goal.linkedHabitName}`
+            : null}
+        </span>
+        {goal.deadline && <span>Due {format(parseISO(goal.deadline), "MMM d")}</span>}
+      </div>
     </div>
   );
 }

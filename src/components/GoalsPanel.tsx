@@ -1,8 +1,8 @@
 import { GoalListItem } from "./GoalListItem";
-import type { GoalRow } from "../data/types";
+import type { GoalWithProgress } from "../data/types";
 
 interface GoalsPanelProps {
-  goals: GoalRow[];
+  goals: GoalWithProgress[];
 }
 
 export function GoalsPanel({ goals }: GoalsPanelProps) {

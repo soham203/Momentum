@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { NavLink } from "react-router-dom";
-import { Search, LogOut, Volume2, VolumeX } from "lucide-react";
+import { LogOut, Volume2, VolumeX } from "lucide-react";
 import { useAuth } from "../context/AuthProvider";
 import { useProfile } from "../hooks/useProfile";
 import { useHabits } from "../hooks/useHabits";
@@ -9,6 +9,7 @@ import { useGoals } from "../hooks/useGoals";
 import { isSoundEnabled, setSoundEnabled } from "../lib/sound";
 import { computeNotifications } from "../lib/notifications";
 import { NotificationBell } from "./NotificationBell";
+import { SearchBar } from "./SearchBar";
 
 const NAV = [
   { label: "Dashboard", to: "/dashboard" },
@@ -59,9 +60,7 @@ export function Header() {
         </div>
       </div>
       <div className="flex items-center justify-between px-6 py-5">
-        <button className="text-ink-soft">
-          <Search size={18} />
-        </button>
+        <SearchBar habits={habits ?? []} goals={goals ?? []} />
         <h1 className="font-serif text-3xl tracking-tight text-ink">Momentum</h1>
         <div className="flex items-center gap-3">
           <button

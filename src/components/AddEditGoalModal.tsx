@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Modal } from "./Modal";
 import { useAddGoal, useUpdateGoal } from "../hooks/useGoals";
+import { useHabits } from "../hooks/useHabits";
 import type { GoalRow, HabitCategory } from "../data/types";
 
 const CATEGORIES: HabitCategory[] = ["Health", "Mind", "Work", "Creative", "Home"];
@@ -16,11 +17,15 @@ export function AddEditGoalModal({ goal, onClose }: AddEditGoalModalProps) {
   const [category, setCategory] = useState<HabitCategory>(goal?.category ?? "Health");
   const [progress, setProgress] = useState(goal?.progress ?? 0);
   const [deadline, setDeadline] = useState(goal?.deadline ?? "");
+  const [linkedHabitId, setLinkedHabitId] = useState<string | null>(goal?.linked_habit_id ?? null);
+  const [targetCount, setTargetCount] = useState(goal?.target_count ?? 10);
   const [error, setError] = useState<string | null>(null);
 
+  const { data: habits } = useHabits();
   const addGoal = useAddGoal();
   const updateGoal = useUpdateGoal();
   const submitting = addGoal.isPending || updateGoal.isPending;
+  const isLinked = linkedHabitId !== null;
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -30,7 +35,14 @@ export function AddEditGoalModal({ goal, onClose }: AddEditGoalModalProps) {
       return;
     }
     try {
-      const input = { title: title.trim(), category, progress, deadline: deadline || null };
+      const input = {
+        title: title.trim(),
+        category,
+        progress: isLinked ? 0 : progress,
+        deadline: deadline || null,
+        linked_habit_id: linkedHabitId,
+        target_count: isLinked ? targetCount : null,
+      };
       if (isEdit) {
         await updateGoal.mutateAsync({ id: goal.id, ...input });
       } else {
@@ -75,16 +87,50 @@ export function AddEditGoalModal({ goal, onClose }: AddEditGoalModalProps) {
         </div>
 
         <label className="flex flex-col gap-1.5 text-sm">
-          <span className="text-ink-soft">Progress — {progress}%</span>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            value={progress}
-            onChange={(e) => setProgress(Number(e.target.value))}
-            className="accent-[var(--color-accent)]"
-          />
+          <span className="text-ink-soft">Track via a habit (optional)</span>
+          <select
+            value={linkedHabitId ?? ""}
+            onChange={(e) => setLinkedHabitId(e.target.value || null)}
+            className="border border-hairline bg-paper px-3 py-2 text-ink outline-none focus:border-ink"
+          >
+            <option value="">Not linked — track progress manually</option>
+            {habits?.map((h) => (
+              <option key={h.id} value={h.id}>
+                {h.name}
+              </option>
+            ))}
+          </select>
+          <span className="text-xs text-ink-soft">
+            {isLinked
+              ? "Progress will be calculated automatically from how many times you complete that habit."
+              : "Or pick a habit above and progress updates itself as you check it off."}
+          </span>
         </label>
+
+        {isLinked ? (
+          <label className="flex flex-col gap-1.5 text-sm">
+            <span className="text-ink-soft">Target — number of completions for 100%</span>
+            <input
+              type="number"
+              min={1}
+              value={targetCount}
+              onChange={(e) => setTargetCount(Math.max(1, Number(e.target.value)))}
+              className="border border-hairline bg-paper px-3 py-2 text-ink outline-none focus:border-ink"
+            />
+          </label>
+        ) : (
+          <label className="flex flex-col gap-1.5 text-sm">
+            <span className="text-ink-soft">Progress — {progress}%</span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={progress}
+              onChange={(e) => setProgress(Number(e.target.value))}
+              className="accent-accent"
+            />
+          </label>
+        )}
 
         <label className="flex flex-col gap-1.5 text-sm">
           <span className="text-ink-soft">Deadline</span>

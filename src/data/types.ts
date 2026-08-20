@@ -48,6 +48,8 @@ export interface GoalRow {
   progress: number;
   deadline: string | null; // YYYY-MM-DD
   status: GoalStatus;
+  linked_habit_id: string | null;
+  target_count: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -59,4 +61,10 @@ export interface GoalRow {
 export interface HabitWithStats extends HabitRow {
   streak: number;
   week: boolean[]; // Mon..Sun completion, computed from habit_logs
+}
+
+export interface GoalWithProgress extends GoalRow {
+  displayProgress: number; // computed from the linked habit if any, else `progress`
+  linkedHabitName: string | null;
+  linkedHabitCount: number | null; // completions toward target_count, if linked
 }
