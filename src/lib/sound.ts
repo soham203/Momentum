@@ -2,6 +2,7 @@ const SOUND_FILES = {
   pageTurn: "/sounds/page-turn.mp3",
   click: "/sounds/click.mp3",
   check: "/sounds/check.mp3",
+  bell: "/sounds/bell.mp3",
 } as const;
 
 export type SoundName = keyof typeof SOUND_FILES;
