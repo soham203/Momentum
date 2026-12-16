@@ -1,66 +1,90 @@
-import { TodayHero } from "../components/TodayHero";
-import { HabitGrid } from "../components/HabitGrid";
-import { StreakLeaders } from "../components/StreakLeaders";
+import { useState } from "react";
 import { GoalsPanel } from "../components/GoalsPanel";
-import { QuickAdd } from "../components/QuickAdd";
-import { ConsistencyLineChart } from "../components/ConsistencyLineChart";
-import { WeeklyBarChart } from "../components/WeeklyBarChart";
-import { useDashboardData } from "../hooks/useDashboardData";
-import { useToggleHabitLog } from "../hooks/useHabitLogs";
-import { useArchiveHabit } from "../hooks/useHabits";
+import { HabitList } from "../components/HabitList";
+import { PageStatus } from "../components/PageStatus";
+import { SectionHeader } from "../components/SectionHeader";
+import { StarterHabits } from "../components/StarterHabits";
+import { TodaySummary } from "../components/TodaySummary";
+import { WeekStrip } from "../components/WeekStrip";
 import { useModal } from "../context/ModalContext";
-import { computeLeaderboard } from "../lib/stats";
-import { todayISO } from "../lib/dateUtils";
+import { useTrackerData } from "../hooks/useTrackerData";
+import { playSound } from "../lib/sound";
+import { computeStreakLeaders, computeWeekLog, splitToday } from "../lib/stats";
 import type { HabitWithStats } from "../data/types";
 
+// Long enough to see the check land before the row moves to "Done".
+const SETTLE_MS = 900;
+
 export function DashboardPage() {
-  const { isLoading, error, habits, habitsWithStats, logs, goals, todayStats, consistencyTrend, weekLog } =
-    useDashboardData();
-  const toggleLog = useToggleHabitLog();
-  const archiveHabit = useArchiveHabit();
-  const { openAddHabitModal, openEditHabitModal } = useModal();
+  const { isLoading, error, habits, allHabits, activeGoals, logIndex, today } = useTrackerData();
+  const { openAddHabitModal } = useModal();
+  const [settling, setSettling] = useState<string[]>([]);
+  const [celebrate, setCelebrate] = useState(false);
 
-  if (isLoading) {
-    return <p className="p-8 text-sm text-ink-soft">Loading your dashboard…</p>;
-  }
-  if (error) {
-    return <p className="p-8 text-sm text-accent">Couldn't load your data: {error.message}</p>;
+  if (isLoading || error) return <PageStatus error={error} />;
+  if (allHabits.length === 0) return <StarterHabits />;
+
+  const { todo, done, resting } = splitToday(habits, today);
+  const toDoList = habits.filter((h) => todo.includes(h) || (done.includes(h) && settling.includes(h.id)));
+  const doneList = done.filter((h) => !settling.includes(h.id));
+
+  function handleToggled(habit: HabitWithStats, nextCompleted: boolean) {
+    const wasLast = nextCompleted && todo.length === 1 && todo[0].id === habit.id;
+    setCelebrate(wasLast);
+    if (wasLast) setTimeout(() => playSound("bell"), 250);
+    if (!nextCompleted) return;
+    setSettling((ids) => [...ids, habit.id]);
+    setTimeout(() => setSettling((ids) => ids.filter((id) => id !== habit.id)), SETTLE_MS);
   }
 
-  const best = computeLeaderboard(habits, logs, new Date(), "best", 5);
-  const leaderName = best[0]?.name ?? null;
-
-  function handleToggle(habit: HabitWithStats, nextCompleted: boolean) {
-    toggleLog.mutate({ habitId: habit.id, date: todayISO(), nextCompleted });
-  }
-
-  function handleArchive(habit: HabitWithStats) {
-    archiveHabit.mutate({ id: habit.id, archived: true });
-  }
+  const addButton = (
+    <button onClick={openAddHabitModal} className="text-link max-md:hidden">
+      + Add habit
+    </button>
+  );
 
   return (
     <>
-      <TodayHero todayStats={todayStats} leaderName={leaderName} />
-
+      <TodaySummary
+        today={today}
+        done={done.length}
+        left={todo.length}
+        leader={computeStreakLeaders(habits, 1)[0] ?? null}
+        celebrate={celebrate}
+      />
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px]">
-        <div className="flex flex-col border-b border-hairline lg:border-r">
-          <HabitGrid
-            habits={habitsWithStats}
-            onToggleToday={handleToggle}
-            onAddHabit={openAddHabitModal}
-            onEdit={openEditHabitModal}
-            onArchive={handleArchive}
-          />
-          <div className="grid grid-cols-1 sm:grid-cols-2">
-            <WeeklyBarChart weekLog={weekLog} />
-            <ConsistencyLineChart data={consistencyTrend} />
-          </div>
+        <div className="min-w-0 lg:border-r lg:border-hairline">
+          {habits.length === 0 && (
+            <>
+              <SectionHeader title="Your habits">{addButton}</SectionHeader>
+              <p className="px-4 py-10 text-sm text-ink-soft md:px-6">
+                All your habits are archived. Add a new one, or restore one from Habits.
+              </p>
+            </>
+          )}
+          {toDoList.length > 0 && (
+            <section>
+              <SectionHeader title="To do">{addButton}</SectionHeader>
+              <HabitList habits={toDoList} today={today} onToggled={handleToggled} />
+            </section>
+          )}
+          {doneList.length > 0 && (
+            <section>
+              <SectionHeader title="Done">{toDoList.length === 0 && addButton}</SectionHeader>
+              <HabitList habits={doneList} today={today} onToggled={handleToggled} />
+            </section>
+          )}
+          {resting.length > 0 && (
+            <section>
+              <SectionHeader title="Weekly target met" />
+              <HabitList habits={resting} today={today} onToggled={handleToggled} />
+            </section>
+          )}
         </div>
-        <aside className="flex flex-col border-b border-hairline lg:border-b-0 lg:border-l-0">
-          <StreakLeaders items={best} />
-          <GoalsPanel goals={goals} />
-          <QuickAdd onAddHabit={openAddHabitModal} />
-        </aside>
+        <div>
+          <WeekStrip days={computeWeekLog(habits, logIndex, today)} today={today} />
+          <GoalsPanel goals={activeGoals} today={today} />
+        </div>
       </div>
     </>
   );

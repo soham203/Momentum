@@ -13,6 +13,68 @@
   --color-accent-soft: #e9d9ce;
   --color-good: #33604a;
   --color-good-soft: #dbe3d3;
+
+  /* Habit colours. Gold also marks streaks. */
+  --color-gold: #8f6212;
+  --color-gold-soft: #ecdcb8;
+  --color-blue: #2f5d8a;
+  --color-blue-soft: #d3dde3;
+  --color-plum: #70477a;
+  --color-plum-soft: #e2d6df;
+  --color-teal: #1f6a6d;
+  --color-teal-soft: #cfe0da;
+  --color-rose: #a63f68;
+  --color-rose-soft: #efd7d9;
+
+  --animate-pop: pop 350ms ease-out;
+  --animate-burst: burst 700ms ease-out both;
+
+  @keyframes pop {
+    0% {
+      transform: scale(0.7);
+    }
+    60% {
+      transform: scale(1.15);
+    }
+  }
+
+  @keyframes burst {
+    0% {
+      transform: translateY(-1.5rem) scaleY(0.3);
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(-3.75rem) scaleY(1);
+      opacity: 0;
+    }
+  }
+}
+
+:root {
+  color-scheme: light;
+}
+
+/* Every colour swaps, so pairs like "bg-good text-paper" stay readable without dark: variants. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-paper: #191712;
+  --color-ink: #ede6d6;
+  --color-ink-soft: #a89f8d;
+  --color-hairline: #39342a;
+  --color-accent: #e8806f;
+  --color-accent-soft: #44261f;
+  --color-good: #82bb9b;
+  --color-good-soft: #22372c;
+  --color-gold: #d9ab55;
+  --color-gold-soft: #3d311a;
+  --color-blue: #8ab4dd;
+  --color-blue-soft: #1f3040;
+  --color-plum: #c59ace;
+  --color-plum-soft: #38283c;
+  --color-teal: #74bcbd;
+  --color-teal-soft: #1b3637;
+  --color-rose: #e58fb0;
+  --color-rose-soft: #40242f;
 }
 
 @layer base {
@@ -25,5 +87,50 @@
     color: var(--color-ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+  }
+}
+
+@layer base {
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      transition-duration: 0s !important;
+      animation-duration: 0s !important;
+    }
+  }
+}
+
+@layer components {
+  /* 16px text on phones: anything smaller makes iOS Safari zoom in on focus. */
+  .field {
+    @apply w-full min-w-0 border border-hairline bg-paper px-3 py-2.5 text-base text-ink outline-none focus:border-ink md:text-sm;
+  }
+
+  .btn-primary {
+    @apply flex min-h-12 items-center justify-center gap-2 bg-accent px-5 text-sm font-medium text-paper transition-opacity hover:opacity-90 disabled:opacity-60;
+  }
+
+  .chip {
+    @apply min-h-11 shrink-0 border border-hairline px-3 text-xs font-medium text-ink-soft md:min-h-9;
+  }
+
+  .chip[aria-pressed="true"] {
+    @apply border-ink bg-ink text-paper;
+  }
+
+  .icon-btn {
+    @apply flex h-11 w-11 shrink-0 items-center justify-center text-ink-soft transition-colors hover:text-ink;
+  }
+
+  .text-link {
+    @apply inline-flex min-h-11 items-center text-sm font-medium text-accent hover:underline;
   }
 }

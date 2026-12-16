@@ -1,47 +1,61 @@
 import { format } from "date-fns";
-import { Check, X } from "lucide-react";
+import { Check } from "lucide-react";
 import { iconMap } from "./icons";
 import { toISODate } from "../lib/dateUtils";
-import type { HabitLogRow, HabitRow } from "../data/types";
+import type { LogIndex } from "../lib/stats";
+import type { HabitRow } from "../data/types";
 
 interface DayDetailPanelProps {
   date: Date;
+  today: Date;
   habits: HabitRow[];
-  logs: HabitLogRow[];
+  logIndex: LogIndex;
+  onToggle: (habit: HabitRow, date: string, nextCompleted: boolean) => void;
 }
 
-export function DayDetailPanel({ date, habits, logs }: DayDetailPanelProps) {
+export function DayDetailPanel({ date, today, habits, logIndex, onToggle }: DayDetailPanelProps) {
   const iso = toISODate(date);
-  const completedIds = new Set(logs.filter((l) => l.completed && l.date === iso).map((l) => l.habit_id));
+  const isFuture = iso > toISODate(today);
 
   return (
-    <div className="flex flex-col">
-      <div className="px-6 py-4">
-        <span className="text-xs font-semibold uppercase tracking-wider text-ink-soft">
-          {format(date, "EEEE, MMMM d")}
-        </span>
+    <section>
+      <div className="border-b border-hairline px-4 py-3 md:px-6">
+        <h2 className="font-serif text-xl text-ink">{format(date, "EEEE, MMMM d")}</h2>
+        {!isFuture && habits.length > 0 && (
+          <p className="text-xs text-ink-soft">Tap a habit to check it off or undo it for this day.</p>
+        )}
       </div>
-      {habits.length === 0 ? (
-        <p className="px-6 pb-6 text-sm text-ink-soft">No habits to show.</p>
+      {isFuture ? (
+        <p className="px-4 py-6 text-sm text-ink-soft md:px-6">This day hasn't happened yet.</p>
+      ) : habits.length === 0 ? (
+        <p className="px-4 py-6 text-sm text-ink-soft md:px-6">No habits to show.</p>
       ) : (
-        <ul className="divide-y divide-hairline">
+        <ul className="divide-y divide-hairline border-b border-hairline">
           {habits.map((h) => {
             const Icon = iconMap[h.icon];
-            const done = completedIds.has(h.id);
+            const done = logIndex.get(h.id)?.has(iso) ?? false;
             return (
-              <li key={h.id} className="flex items-center gap-3 px-6 py-3">
-                {Icon && <Icon size={15} className="text-ink-soft" />}
-                <span className="flex-1 text-sm text-ink">{h.name}</span>
-                {done ? (
-                  <Check size={15} className="text-good" />
-                ) : (
-                  <X size={15} className="text-ink-soft/50" />
-                )}
+              <li key={h.id}>
+                <button
+                  onClick={() => onToggle(h, iso, !done)}
+                  aria-pressed={done}
+                  className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left text-sm hover:bg-accent-soft/40 md:px-6"
+                >
+                  {Icon && <Icon size={18} className="shrink-0 text-ink-soft" />}
+                  <span className="min-w-0 flex-1 break-words text-ink">{h.name}</span>
+                  <span
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 ${
+                      done ? "border-good bg-good text-paper" : "border-ink-soft/60 text-transparent"
+                    }`}
+                  >
+                    <Check size={14} />
+                  </span>
+                </button>
               </li>
             );
           })}
         </ul>
       )}
-    </div>
+    </section>
   );
 }

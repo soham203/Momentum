@@ -1,66 +1,101 @@
-import { useMemo } from "react";
-import { Pencil, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { CircleCheck, Pencil, RotateCcw, Trash2 } from "lucide-react";
+import { ActionMenu } from "../components/ActionMenu";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import { GoalListItem } from "../components/GoalListItem";
-import { useDeleteGoal, useGoals } from "../hooks/useGoals";
-import { useHabits } from "../hooks/useHabits";
-import { useHabitLogs } from "../hooks/useHabitLogs";
+import { PageStatus } from "../components/PageStatus";
+import { SectionHeader } from "../components/SectionHeader";
+import { useDeleteGoal, useSetGoalStatus } from "../hooks/useGoals";
+import { useTrackerData } from "../hooks/useTrackerData";
 import { useModal } from "../context/ModalContext";
-import { computeGoalsWithProgress } from "../lib/stats";
+import { showToast } from "../lib/toast";
+import type { GoalWithProgress } from "../data/types";
 
 export function GoalsPage() {
-  const { data: goals, isLoading, error } = useGoals();
-  const { data: habits } = useHabits();
-  const { data: logs } = useHabitLogs();
+  const { isLoading, error, goals, activeGoals, today } = useTrackerData();
   const deleteGoal = useDeleteGoal();
+  const setStatus = useSetGoalStatus();
   const { openAddGoalModal, openEditGoalModal } = useModal();
+  const [deleteTarget, setDeleteTarget] = useState<GoalWithProgress | null>(null);
 
-  const goalsWithProgress = useMemo(
-    () => computeGoalsWithProgress(goals ?? [], habits ?? [], logs ?? []),
-    [goals, habits, logs]
+  if (isLoading || error) return <PageStatus error={error} />;
+
+  const completedGoals = goals.filter((g) => g.status === "done");
+
+  async function toggleDone({ id, title, status }: GoalWithProgress) {
+    const wasDone = status === "done";
+    try {
+      await setStatus.mutateAsync({ id, status: wasDone ? "active" : "done" });
+    } catch {
+      return; // the mutation's own error toast covers this
+    }
+    showToast(`${wasDone ? "Reopened" : "Completed"} "${title}".`, {
+      action: { label: "Undo", onClick: () => setStatus.mutate({ id, status }) },
+    });
+  }
+
+  const renderList = (items: GoalWithProgress[]) => (
+    <ul className="grid grid-cols-1 md:grid-cols-2 md:[&>li:nth-child(odd)]:border-r">
+      {items.map((g) => (
+        <li key={g.id} className="flex items-start gap-1 border-b border-hairline py-4 pr-2 pl-4 md:p-6">
+          <div className="min-w-0 flex-1">
+            <GoalListItem goal={g} today={today} />
+            {g.status === "active" && g.displayProgress >= 100 && (
+              <button onClick={() => toggleDone(g)} className="text-link">
+                Mark as complete
+              </button>
+            )}
+          </div>
+          <ActionMenu
+            label={`More actions for ${g.title}`}
+            actions={[
+              {
+                label: g.status === "done" ? "Reopen" : "Mark as complete",
+                icon: g.status === "done" ? RotateCcw : CircleCheck,
+                onSelect: () => toggleDone(g),
+              },
+              { label: "Edit", icon: Pencil, onSelect: () => openEditGoalModal(g) },
+              { label: "Delete", icon: Trash2, onSelect: () => setDeleteTarget(g), danger: true },
+            ]}
+          />
+        </li>
+      ))}
+    </ul>
   );
 
-  if (isLoading) return <p className="p-8 text-sm text-ink-soft">Loading goals…</p>;
-  if (error) return <p className="p-8 text-sm text-accent">Couldn't load goals: {error.message}</p>;
-
   return (
-    <div>
-      <div className="flex items-center justify-between border-b border-hairline px-6 py-4">
-        <h2 className="font-serif text-2xl text-ink">Your Goals</h2>
-        <button onClick={openAddGoalModal} className="text-sm font-medium text-accent hover:underline">
+    <>
+      <SectionHeader title="Your goals">
+        <button onClick={openAddGoalModal} className="text-link max-md:hidden">
           + Add goal
         </button>
-      </div>
+      </SectionHeader>
 
-      {goalsWithProgress.length === 0 ? (
-        <p className="px-6 py-10 text-sm text-ink-soft">No goals yet — set your first one.</p>
+      {activeGoals.length === 0 ? (
+        <p className="px-4 py-10 text-sm text-ink-soft md:px-6">
+          {completedGoals.length > 0 ? "No goals in progress." : "No goals yet. Set your first one."}
+        </p>
       ) : (
-        <div className="grid grid-cols-1 divide-y divide-hairline sm:grid-cols-2 sm:divide-y-0">
-          {goalsWithProgress.map((g) => (
-            <div key={g.id} className="flex items-start gap-4 border-b border-hairline p-6 sm:border-r">
-              <div className="flex-1">
-                <GoalListItem goal={g} onEdit={openEditGoalModal} />
-                <p className="mt-2 text-xs uppercase tracking-wide text-ink-soft">{g.category}</p>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <button
-                  onClick={() => openEditGoalModal(g)}
-                  aria-label={`Edit ${g.title}`}
-                  className="text-ink-soft transition-colors hover:text-ink"
-                >
-                  <Pencil size={15} />
-                </button>
-                <button
-                  onClick={() => deleteGoal.mutate({ id: g.id })}
-                  aria-label={`Delete ${g.title}`}
-                  className="text-ink-soft transition-colors hover:text-accent"
-                >
-                  <Trash2 size={15} />
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
+        renderList(activeGoals)
       )}
-    </div>
+
+      {completedGoals.length > 0 && (
+        <details>
+          <summary className="min-h-12 cursor-pointer px-4 py-3.5 text-sm font-medium text-ink-soft md:px-6">
+            Completed ({completedGoals.length})
+          </summary>
+          <div className="border-t border-hairline">{renderList(completedGoals)}</div>
+        </details>
+      )}
+
+      {deleteTarget && (
+        <ConfirmDialog
+          title="Delete goal"
+          message={`This permanently deletes "${deleteTarget.title}". Your habits and their history aren't affected.`}
+          onConfirm={() => deleteGoal.mutate({ id: deleteTarget.id })}
+          onClose={() => setDeleteTarget(null)}
+        />
+      )}
+    </>
   );
 }

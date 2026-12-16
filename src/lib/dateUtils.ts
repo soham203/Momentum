@@ -9,6 +9,11 @@ export function toISODate(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
+/** Parses YYYY-MM-DD as local noon, which keeps day arithmetic clear of DST edges. */
+export function fromISODate(iso: string): Date {
+  return new Date(`${iso}T12:00:00`);
+}
+
 export function addDays(date: Date, n: number): Date {
   const result = new Date(date);
   result.setDate(result.getDate() + n);

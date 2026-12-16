@@ -1,93 +1,49 @@
-import { useMemo, useState } from "react";
-import { NavLink } from "react-router-dom";
-import { LogOut, Volume2, VolumeX } from "lucide-react";
-import { useAuth } from "../context/AuthProvider";
-import { useProfile } from "../hooks/useProfile";
-import { useHabits } from "../hooks/useHabits";
-import { useHabitLogs } from "../hooks/useHabitLogs";
-import { useGoals } from "../hooks/useGoals";
-import { isSoundEnabled, setSoundEnabled } from "../lib/sound";
-import { computeNotifications } from "../lib/notifications";
+import { useMemo } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { NotificationBell } from "./NotificationBell";
+import { ProfileMenu } from "./ProfileMenu";
 import { SearchBar } from "./SearchBar";
-
-const NAV = [
-  { label: "Dashboard", to: "/dashboard" },
-  { label: "Habits", to: "/habits" },
-  { label: "Goals", to: "/goals" },
-  { label: "Insights", to: "/insights" },
-  { label: "Calendar", to: "/calendar" },
-];
+import { NAV, isCurrent } from "./nav";
+import { useTrackerData } from "../hooks/useTrackerData";
+import { computeNotifications } from "../lib/notifications";
 
 export function Header() {
-  const { user, signOut } = useAuth();
-  const { data: profile } = useProfile();
-  const today = new Date().toLocaleDateString("en-US", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-  });
-  const displayName = profile?.display_name ?? user?.email?.split("@")[0] ?? "";
-  const [soundOn, setSoundOn] = useState(isSoundEnabled());
-
-  const { data: habits } = useHabits();
-  const { data: logs } = useHabitLogs();
-  const { data: goals } = useGoals();
-  const notifications = useMemo(
-    () => computeNotifications(habits ?? [], logs ?? [], goals ?? [], new Date()),
-    [habits, logs, goals]
-  );
-
-  function toggleSound() {
-    const next = !soundOn;
-    setSoundEnabled(next);
-    setSoundOn(next);
-  }
+  const { pathname } = useLocation();
+  const { habits, goals, activeGoals, today } = useTrackerData();
+  const notifications = useMemo(() => computeNotifications(habits, activeGoals, today), [habits, activeGoals, today]);
 
   return (
-    <header className="border-b border-hairline">
-      <div className="flex items-center justify-between px-6 py-3 text-xs text-ink-soft border-b border-hairline">
-        <span>{today}</span>
-        <div className="flex items-center gap-4">
-          <span>Welcome back, {displayName}</span>
-          <button
-            onClick={() => signOut()}
-            className="flex items-center gap-1 text-ink-soft transition-colors hover:text-ink"
-          >
-            <LogOut size={13} />
-            Sign out
-          </button>
-        </div>
-      </div>
-      <div className="flex items-center justify-between px-6 py-5">
-        <SearchBar habits={habits ?? []} goals={goals ?? []} />
-        <h1 className="font-serif text-3xl tracking-tight text-ink">Momentum</h1>
-        <div className="flex items-center gap-3">
-          <button
-            onClick={toggleSound}
-            aria-label={soundOn ? "Mute sound effects" : "Unmute sound effects"}
-            className="text-ink-soft transition-colors hover:text-ink"
-          >
-            {soundOn ? <Volume2 size={18} /> : <VolumeX size={18} />}
-          </button>
+    <header className="sticky top-0 z-30 border-b border-hairline bg-paper pt-[env(safe-area-inset-top)]">
+      <div className="relative flex h-14 items-center justify-between pr-1 pl-4 md:h-18 md:px-6">
+        <Link
+          to="/dashboard"
+          className="flex min-h-11 items-center font-serif text-2xl tracking-tight text-ink md:text-3xl"
+        >
+          Momentum
+        </Link>
+        <nav aria-label="Main" className="hidden h-full gap-8 text-sm md:flex">
+          {NAV.map((item) => {
+            const current = isCurrent(item, pathname);
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                aria-current={current ? "page" : undefined}
+                className={`flex items-center border-b-2 transition-colors ${
+                  current ? "border-accent font-medium text-ink" : "border-transparent text-ink-soft hover:text-ink"
+                }`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="flex items-center">
+          <SearchBar habits={habits} goals={goals} />
           <NotificationBell notifications={notifications} />
+          <ProfileMenu />
         </div>
       </div>
-      <nav className="flex items-center justify-center gap-8 border-t border-hairline py-3 text-sm">
-        {NAV.map(({ label, to }) => (
-          <NavLink
-            key={label}
-            to={to}
-            className={({ isActive }) =>
-              isActive
-                ? "font-medium text-ink border-b-2 border-accent pb-1"
-                : "text-ink-soft hover:text-ink transition-colors"
-            }
-          >
-            {label}
-          </NavLink>
-        ))}
-      </nav>
     </header>
   );
 }

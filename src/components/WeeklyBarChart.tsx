@@ -1,4 +1,4 @@
-import { Bar, BarChart, ResponsiveContainer, XAxis, Tooltip, Cell } from "recharts";
+import { Bar, BarChart, ResponsiveContainer, XAxis, Tooltip } from "recharts";
 import type { DayLog } from "../data/types";
 
 interface WeeklyBarChartProps {
@@ -9,9 +9,9 @@ export function WeeklyBarChart({ weekLog }: WeeklyBarChartProps) {
   const data = weekLog.map((d) => ({ ...d, rate: d.total > 0 ? Math.round((d.completed / d.total) * 100) : 0 }));
 
   return (
-    <section className="border-b sm:border-b-0 sm:border-r border-hairline p-8">
-      <h2 className="mb-6 font-serif text-2xl text-ink">This Week</h2>
-      <ResponsiveContainer width="100%" height={220}>
+    <section className="border-b border-hairline px-4 py-5 md:border-r md:p-6">
+      <h2 className="mb-4 font-serif text-xl text-ink">This week</h2>
+      <ResponsiveContainer width="100%" height={200}>
         <BarChart data={data} barCategoryGap="30%">
           <XAxis
             dataKey="date"
@@ -29,13 +29,9 @@ export function WeeklyBarChart({ weekLog }: WeeklyBarChartProps) {
               fontSize: 12,
             }}
             formatter={(value) => [`${value}%`, "Completed"]}
-            labelFormatter={() => ""}
+            itemStyle={{ color: "var(--color-paper)" }}
           />
-          <Bar dataKey="rate" radius={[2, 2, 0, 0]}>
-            {data.map((d, i) => (
-              <Cell key={i} fill={d.rate === 100 ? "var(--color-good)" : "var(--color-accent)"} />
-            ))}
-          </Bar>
+          <Bar isAnimationActive={false} dataKey="rate" fill="var(--color-good)" radius={[2, 2, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </section>

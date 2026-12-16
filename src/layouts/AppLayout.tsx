@@ -1,33 +1,34 @@
 import { Suspense, useEffect, useRef } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { Header } from "../components/Header";
-import { FloatingAddButton } from "../components/FloatingAddButton";
-import { useModal } from "../context/ModalContext";
+import { BottomNav } from "../components/BottomNav";
+import { useReminderTimezoneSync } from "../hooks/useReminders";
 import { playSound } from "../lib/sound";
 
 export function AppLayout() {
-  const { openAddHabitModal } = useModal();
-  const location = useLocation();
-  const isFirstRender = useRef(true);
+  const { pathname } = useLocation();
+  useReminderTimezoneSync();
+  const previousPath = useRef(pathname);
 
   useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
-      return;
-    }
+    if (previousPath.current === pathname) return;
+    previousPath.current = pathname;
+    window.scrollTo(0, 0);
     playSound("pageTurn");
-  }, [location.pathname]);
+  }, [pathname]);
 
   return (
-    <div className="mx-auto min-h-screen max-w-7xl">
+    <div className="mx-auto min-h-dvh max-w-7xl pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
       <Header />
-      <Suspense fallback={<p className="p-8 text-sm text-ink-soft">Loading…</p>}>
-        <Outlet />
-      </Suspense>
-      <footer className="flex items-center justify-between px-6 py-6 text-xs text-ink-soft">
-        <span>Momentum &middot; a personal habit tracker</span>
+      <main>
+        <Suspense fallback={<p className="p-6 text-sm text-ink-soft">Loading…</p>}>
+          <Outlet />
+        </Suspense>
+      </main>
+      <footer className="hidden px-6 py-6 text-xs text-ink-soft md:block">
+        Momentum &middot; a personal habit tracker
       </footer>
-      <FloatingAddButton onClick={openAddHabitModal} />
+      <BottomNav />
     </div>
   );
 }

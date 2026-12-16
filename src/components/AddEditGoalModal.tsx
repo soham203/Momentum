@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from "react";
-import { Modal } from "./Modal";
+import { Modal, ModalFooter } from "./Modal";
+import { getErrorMessage } from "../lib/errors";
 import { useAddGoal, useUpdateGoal } from "../hooks/useGoals";
-import { useHabits } from "../hooks/useHabits";
-import type { GoalRow, HabitCategory } from "../data/types";
+import { useAllHabits } from "../hooks/useHabits";
+import { todayISO } from "../lib/dateUtils";
+import { CATEGORIES, type GoalRow, type HabitCategory } from "../data/types";
 
-const CATEGORIES: HabitCategory[] = ["Health", "Mind", "Work", "Creative", "Home"];
 
 interface AddEditGoalModalProps {
   goal: GoalRow | null;
@@ -17,17 +18,21 @@ export function AddEditGoalModal({ goal, onClose }: AddEditGoalModalProps) {
   const [category, setCategory] = useState<HabitCategory>(goal?.category ?? "Health");
   const [progress, setProgress] = useState(goal?.progress ?? 0);
   const [deadline, setDeadline] = useState(goal?.deadline ?? "");
-  const [linkedHabitIds, setLinkedHabitIds] = useState<string[]>(goal?.linked_habit_ids ?? []);
+  const [selectedIds, setSelectedIds] = useState<string[]>(goal?.linked_habit_ids ?? []);
   const [error, setError] = useState<string | null>(null);
 
-  const { data: habits } = useHabits();
+  const { data: allHabits } = useAllHabits();
   const addGoal = useAddGoal();
   const updateGoal = useUpdateGoal();
   const submitting = addGoal.isPending || updateGoal.isPending;
+  // Ids of deleted habits are dropped: the database rejects goals that point at
+  // them. Archived habits stay listed only if already linked, so they can be removed.
+  const habits = allHabits?.filter((h) => !h.archived || selectedIds.includes(h.id));
+  const linkedHabitIds = allHabits ? selectedIds.filter((id) => allHabits.some((h) => h.id === id)) : selectedIds;
   const isLinked = linkedHabitIds.length > 0;
 
   function toggleHabit(habitId: string) {
-    setLinkedHabitIds((ids) => (ids.includes(habitId) ? ids.filter((id) => id !== habitId) : [...ids, habitId]));
+    setSelectedIds((ids) => (ids.includes(habitId) ? ids.filter((id) => id !== habitId) : [...ids, habitId]));
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -56,7 +61,7 @@ export function AddEditGoalModal({ goal, onClose }: AddEditGoalModalProps) {
       }
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
+      setError(getErrorMessage(err));
     }
   }
 
@@ -66,11 +71,12 @@ export function AddEditGoalModal({ goal, onClose }: AddEditGoalModalProps) {
         <label className="flex flex-col gap-1.5 text-sm">
           <span className="text-ink-soft">Title</span>
           <input
-            autoFocus
+            data-autofocus
+            maxLength={120}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="e.g. Run a half marathon"
-            className="border border-hairline bg-paper px-3 py-2 text-ink outline-none focus:border-ink"
+            className="field"
           />
         </label>
 
@@ -82,9 +88,8 @@ export function AddEditGoalModal({ goal, onClose }: AddEditGoalModalProps) {
                 type="button"
                 key={c}
                 onClick={() => setCategory(c)}
-                className={`px-3 py-1.5 text-xs font-medium uppercase tracking-wide border ${
-                  category === c ? "border-ink bg-ink text-paper" : "border-hairline text-ink-soft"
-                }`}
+                aria-pressed={category === c}
+                className="chip"
               >
                 {c}
               </button>
@@ -103,21 +108,19 @@ export function AddEditGoalModal({ goal, onClose }: AddEditGoalModalProps) {
                   type="button"
                   key={h.id}
                   onClick={() => toggleHabit(h.id)}
-                  className={`px-3 py-1.5 text-xs font-medium border ${
-                    linkedHabitIds.includes(h.id)
-                      ? "border-ink bg-ink text-paper"
-                      : "border-hairline text-ink-soft"
-                  }`}
+                  aria-pressed={linkedHabitIds.includes(h.id)}
+                  className="chip max-w-full min-w-0 break-words"
                 >
                   {h.name}
+                  {h.archived && " (archived)"}
                 </button>
               ))}
             </div>
           )}
           <span className="text-xs text-ink-soft">
             {isLinked
-              ? "Progress is calculated from how often you complete these habits, out of every day between now and the deadline below."
-              : "Pick one or more habits and progress updates itself — no need to say how many times."}
+              ? "Progress is worked out from these habits' weekly targets between the day you create the goal and its deadline."
+              : "Link habits and progress updates itself as you check them off."}
           </span>
         </div>
 
@@ -127,9 +130,11 @@ export function AddEditGoalModal({ goal, onClose }: AddEditGoalModalProps) {
           </span>
           <input
             type="date"
+            // Existing goals may already be overdue and still need editing.
+            min={isEdit ? undefined : todayISO()}
             value={deadline ?? ""}
             onChange={(e) => setDeadline(e.target.value)}
-            className="border border-hairline bg-paper px-3 py-2 text-ink outline-none focus:border-ink"
+            className="field"
           />
         </label>
 
@@ -142,20 +147,21 @@ export function AddEditGoalModal({ goal, onClose }: AddEditGoalModalProps) {
               max={100}
               value={progress}
               onChange={(e) => setProgress(Number(e.target.value))}
-              className="accent-accent"
+              className="h-11 accent-accent"
             />
           </label>
         )}
 
-        {error && <p className="text-sm text-accent">{error}</p>}
-
-        <button
-          type="submit"
-          disabled={submitting}
-          className="bg-accent px-4 py-2.5 text-sm font-medium text-paper transition-opacity hover:opacity-90 disabled:opacity-60"
-        >
-          {submitting ? "Saving…" : isEdit ? "Save changes" : "Add goal"}
-        </button>
+        <ModalFooter>
+          {error && (
+            <p role="alert" className="mb-2 text-sm text-accent">
+              {error}
+            </p>
+          )}
+          <button type="submit" disabled={submitting} className="btn-primary w-full">
+            {submitting ? "Saving…" : isEdit ? "Save changes" : "Add goal"}
+          </button>
+        </ModalFooter>
       </form>
     </Modal>
   );

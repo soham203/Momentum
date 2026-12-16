@@ -1,16 +1,12 @@
 import { useState, type FormEvent } from "react";
-import { Modal } from "./Modal";
+import { Modal, ModalFooter } from "./Modal";
+import { getErrorMessage } from "../lib/errors";
+import { HABIT_COLORS } from "../lib/habitColors";
 import { iconMap } from "./icons";
 import { useAddHabit, useUpdateHabit } from "../hooks/useHabits";
-import type { HabitCategory, HabitColor, HabitWithStats } from "../data/types";
+import { CATEGORIES, type HabitCategory, type HabitColor, type HabitWithStats } from "../data/types";
 
-const CATEGORIES: HabitCategory[] = ["Health", "Mind", "Work", "Creative", "Home"];
-const COLORS: HabitColor[] = ["accent", "good", "ink"];
-const colorSwatch: Record<HabitColor, string> = {
-  accent: "bg-accent",
-  good: "bg-good",
-  ink: "bg-ink",
-};
+const COLORS = Object.keys(HABIT_COLORS) as HabitColor[];
 
 interface AddEditHabitModalProps {
   habit: HabitWithStats | null;
@@ -46,7 +42,7 @@ export function AddEditHabitModal({ habit, onClose }: AddEditHabitModalProps) {
       }
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
+      setError(getErrorMessage(err));
     }
   }
 
@@ -56,11 +52,12 @@ export function AddEditHabitModal({ habit, onClose }: AddEditHabitModalProps) {
         <label className="flex flex-col gap-1.5 text-sm">
           <span className="text-ink-soft">Name</span>
           <input
-            autoFocus
+            data-autofocus
+            maxLength={80}
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="e.g. Morning Run"
-            className="border border-hairline bg-paper px-3 py-2 text-ink outline-none focus:border-ink"
+            className="field"
           />
         </label>
 
@@ -72,9 +69,8 @@ export function AddEditHabitModal({ habit, onClose }: AddEditHabitModalProps) {
                 type="button"
                 key={c}
                 onClick={() => setCategory(c)}
-                className={`px-3 py-1.5 text-xs font-medium uppercase tracking-wide border ${
-                  category === c ? "border-ink bg-ink text-paper" : "border-hairline text-ink-soft"
-                }`}
+                aria-pressed={category === c}
+                className="chip"
               >
                 {c}
               </button>
@@ -84,14 +80,15 @@ export function AddEditHabitModal({ habit, onClose }: AddEditHabitModalProps) {
 
         <div className="flex flex-col gap-1.5 text-sm">
           <span className="text-ink-soft">Icon</span>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-6 gap-1.5">
             {Object.entries(iconMap).map(([key, Icon]) => (
               <button
                 type="button"
                 key={key}
-                aria-label={key}
+                aria-label={key.replace(/([a-z])([A-Z])/g, "$1 $2")}
+                aria-pressed={icon === key}
                 onClick={() => setIcon(key)}
-                className={`flex h-10 w-10 items-center justify-center border ${
+                className={`flex h-11 items-center justify-center border-2 ${
                   icon === key ? "border-ink text-ink" : "border-hairline text-ink-soft"
                 }`}
               >
@@ -103,48 +100,49 @@ export function AddEditHabitModal({ habit, onClose }: AddEditHabitModalProps) {
 
         <div className="flex flex-col gap-1.5 text-sm">
           <span className="text-ink-soft">Color</span>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-3">
             {COLORS.map((c) => (
               <button
                 type="button"
                 key={c}
-                aria-label={c}
+                aria-label={HABIT_COLORS[c].name}
+                aria-pressed={color === c}
                 onClick={() => setColor(c)}
-                className={`h-8 w-8 rounded-full ${colorSwatch[c]} ${
-                  color === c ? "ring-2 ring-offset-2 ring-ink" : ""
+                className={`h-11 w-11 rounded-full ${HABIT_COLORS[c].swatch} ${
+                  color === c ? "ring-2 ring-ink ring-offset-2 ring-offset-paper" : ""
                 }`}
               />
             ))}
           </div>
         </div>
 
-        <label className="flex flex-col gap-1.5 text-sm">
+        <div className="flex flex-col gap-1.5 text-sm">
           <span className="text-ink-soft">Target days per week</span>
-          <div className="flex gap-1.5">
+          <div className="grid grid-cols-7 gap-1.5">
             {[1, 2, 3, 4, 5, 6, 7].map((n) => (
               <button
                 type="button"
                 key={n}
                 onClick={() => setTargetPerWeek(n)}
-                className={`flex h-9 w-9 items-center justify-center border text-sm ${
-                  targetPerWeek === n ? "border-ink bg-ink text-paper" : "border-hairline text-ink-soft"
-                }`}
+                aria-pressed={targetPerWeek === n}
+                className="chip px-0 text-sm"
               >
                 {n}
               </button>
             ))}
           </div>
-        </label>
+        </div>
 
-        {error && <p className="text-sm text-accent">{error}</p>}
-
-        <button
-          type="submit"
-          disabled={submitting}
-          className="bg-accent px-4 py-2.5 text-sm font-medium text-paper transition-opacity hover:opacity-90 disabled:opacity-60"
-        >
-          {submitting ? "Saving…" : isEdit ? "Save changes" : "Add habit"}
-        </button>
+        <ModalFooter>
+          {error && (
+            <p role="alert" className="mb-2 text-sm text-accent">
+              {error}
+            </p>
+          )}
+          <button type="submit" disabled={submitting} className="btn-primary w-full">
+            {submitting ? "Saving…" : isEdit ? "Save changes" : "Add habit"}
+          </button>
+        </ModalFooter>
       </form>
     </Modal>
   );

@@ -24,9 +24,6 @@ header, and the cream/ink/terracotta colors match the app's
 
 ## Landing page images (`public/landing/`)
 
-Until `hero.jpg` / `secondary.jpg` exist, the landing page shows a
-plain textured placeholder in their place (see `ImageWithFallback`).
-
 **`hero.jpg`** (top hero section, ~1200×1400px or taller):
 
 > Editorial documentary photograph, warm early morning light, a
@@ -69,3 +66,10 @@ Free, properly-licensed sources: [Mixkit](https://mixkit.co/free-sound-effects/)
 (no attribution required), [Pixabay](https://pixabay.com/sound-effects/)
 (CC0/royalty-free), [Freesound.org](https://freesound.org/) (filter by
 CC0 license).
+
+## App icons and landing screenshots
+
+- `public/icons/icon-*.png` — the "M" from the favicon on a full-bleed paper
+  background, with room around it for Android's round mask.
+- `public/landing/app-*.webp` — real screenshots of the app at 390×780 (2×)
+  with made-up sample data. Retake them when those screens change noticeably.
